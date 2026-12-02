@@ -46,6 +46,7 @@ jobs:
           cp "$src/Web.loader.js" site/Build/
           sed "s/__BUILD_VERSION__/${GITHUB_SHA::8}/g" web/index.html > site/index.html
           cp web/og.png site/og.png
+          cp web/privacy.html site/privacy.html
           touch site/.nojekyll
           ls -la site/Build
 
