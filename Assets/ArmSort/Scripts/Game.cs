@@ -105,6 +105,8 @@ namespace ArmSort
         float lastGoodTime = -10f;
         float beltSpeed, spawnEvery, spawnTimer, shake, blockSoundCooldown;
         Rect flipRect;
+        int flips;
+        float levelStartTime;
         bool armWasDown, blockPress, wasPressed;
         Vector2 levelScroll;
 
@@ -154,6 +156,7 @@ namespace ArmSort
             }
             BuildLevel();
             state = State.Menu;
+            Telemetry.Init();
         }
 
         void ChooseLayout()
@@ -296,6 +299,7 @@ namespace ArmSort
         void FlipElbow()
         {
             arm.FlipElbow();
+            flips++;
             audioSrc.PlayOneShot(sGrab, 0.35f);
         }
 
@@ -314,6 +318,9 @@ namespace ArmSort
             level = Mathf.Clamp(index, 0, unlocked);
             BuildLevel();
             state = State.Playing;
+            flips = 0;
+            levelStartTime = Time.time;
+            Telemetry.LevelStart(level);
             blockPress = true; // the tap that pressed the button should not move the arm
         }
 
@@ -522,6 +529,7 @@ namespace ArmSort
             unlocked = Mathf.Max(unlocked, level + 1);
             PlayerPrefs.SetInt(UnlockedKey, unlocked);
             PlayerPrefs.Save();
+            Telemetry.LevelEnd(level, true, sorted, misses, score, stars, flips, Time.time - levelStartTime);
             arm.Closed = false;
             for (int i = 0; i < bins.Count; i++) Burst(bins[i].t.position, Palette[bins[i].color], 10);
             audioSrc.PlayOneShot(sWin, 0.8f);
@@ -530,6 +538,7 @@ namespace ArmSort
         void Lose()
         {
             state = State.Lost;
+            Telemetry.LevelEnd(level, false, sorted, misses, score, 0, flips, Time.time - levelStartTime);
             arm.Closed = false;
         }
 
@@ -726,8 +735,20 @@ namespace ArmSort
                     GUI.Label(new Rect(0, top + h * 0.06f, sw, u * 10f), "Arm Sort", big);
                     GUI.Label(new Rect(sw * 0.1f, top + h * 0.06f + u * 10f, sw * 0.8f, u * 5f),
                               "Drive the arm. Sort every part before it falls off the belt.", small);
+                    if (Telemetry.NeedsAnswer)
+                    {
+                        // One-time, opt-in question before anything can be sent.
+                        GUI.Label(new Rect(sw * 0.1f, h * 0.48f, sw * 0.8f, u * 12f),
+                                  "Help improve Arm Sort? Share anonymous gameplay stats (levels won or lost, misses, elbow flips). No personal info. You can change this anytime.", small);
+                        if (GUI.Button(new Rect(cx - bw / 2f, h * 0.62f, bw, bh), "Share stats", button)) Telemetry.SetConsent(true);
+                        if (GUI.Button(new Rect(cx - bw / 2f, h * 0.62f + bh * 1.3f, bw, bh), "No thanks", smallButton)) Telemetry.SetConsent(false);
+                        break;
+                    }
                     if (GUI.Button(new Rect(cx - bw / 2f, h * 0.62f, bw, bh), $"Play level {level + 1}", button)) Begin(level);
                     if (GUI.Button(new Rect(cx - bw / 2f, h * 0.62f + bh * 1.3f, bw, bh), "Levels", smallButton)) state = State.Levels;
+                    if (GUI.Button(new Rect(cx - bw / 2f, h * 0.62f + bh * 2.6f, bw, bh * 0.75f),
+                                   Telemetry.Consent == 1 ? "Stats sharing: on" : "Stats sharing: off", smallButton))
+                        Telemetry.SetConsent(Telemetry.Consent != 1);
                     break;
 
                 case State.Levels:
