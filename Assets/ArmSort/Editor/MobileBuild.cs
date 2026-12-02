@@ -36,7 +36,7 @@ namespace ArmSort.EditorTools
             // Android: Google Play requires AAB, 64-bit, and target API 36 for new apps.
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)24;
+            PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)26;
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
             PlayerSettings.Android.bundleVersionCode = BuildNumber;
             EditorUserBuildSettings.buildAppBundle = true;

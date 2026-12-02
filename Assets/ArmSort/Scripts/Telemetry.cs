@@ -2,6 +2,9 @@ using System;
 using Unity.Services.Analytics;
 using Unity.Services.Core;
 using UnityEngine;
+#if ENABLE_UNITY_CONSENT
+using UnityEngine.UnityConsent;
+#endif
 
 namespace ArmSort
 {
@@ -43,17 +46,32 @@ namespace ArmSort
             if (yes) Start();
             else if (wasYes)
             {
-                AnalyticsService.Instance.StopDataCollection();
-                AnalyticsService.Instance.RequestDataDeletion();
+                Apply(false);
                 collecting = false;
+                // Consent must be denied first; then Unity deletes what this install already sent.
+                AnalyticsService.Instance.RequestDataDeletion();
             }
         }
 
         static void Start()
         {
             if (collecting) return;
-            AnalyticsService.Instance.StartDataCollection();
+            Apply(true);
             collecting = true;
+        }
+
+        static void Apply(bool granted)
+        {
+#if ENABLE_UNITY_CONSENT
+            EndUserConsent.SetConsentState(new ConsentState
+            {
+                AnalyticsIntent = granted ? ConsentStatus.Granted : ConsentStatus.Denied,
+                AdsIntent = ConsentStatus.Denied, // the game has no ads
+            });
+#else
+            if (granted) AnalyticsService.Instance.StartDataCollection();
+            else AnalyticsService.Instance.StopDataCollection();
+#endif
         }
 
         public static void LevelStart(int level)
